@@ -9,12 +9,10 @@ from django.db.models import UUIDField
 from pytest_mock import MockerFixture
 from ulid import ULID
 
-from example.models import Item
+from example.models import Item, Note
 from tests.data import ULID_HEX, ULID_INT, ULID_STR, ULID_UUID, ULID_VALUE
 from ulid_django.forms import ULIDField as ULIDFormField
 from ulid_django.models import ULIDField
-
-type ULIDModelField = ULIDField[ULID | UUID | str | int, ULID]
 
 INVALID_VALUES = [
     "foobar",
@@ -42,7 +40,7 @@ VALID_VALUES = [
 
 class TestULIDField:
     @pytest.fixture
-    def ulid_field(self) -> ULIDModelField:
+    def ulid_field(self) -> ULIDField:
         return ULIDField()
 
     @pytest.mark.parametrize(
@@ -61,21 +59,21 @@ class TestULIDField:
     )
     def test_to_python(
         self,
-        ulid_field: ULIDModelField,
+        ulid_field: ULIDField,
         value: Any,
         expected: ULID | None,
     ) -> None:
         assert ulid_field.to_python(value) == expected
 
     @pytest.mark.parametrize("value", INVALID_VALUES)
-    def test_to_python_invalid(self, ulid_field: ULIDModelField, value: Any) -> None:
+    def test_to_python_invalid(self, ulid_field: ULIDField, value: Any) -> None:
         with pytest.raises(ValidationError) as exc_info:
             ulid_field.to_python(value)
         assert exc_info.value.code == "invalid"
         assert "ULID" in exc_info.value.message
 
     def test_to_python_custom_error_message(self) -> None:
-        ulid_field: ULIDModelField = ULIDField(error_messages={"invalid": "custom"})
+        ulid_field: ULIDField = ULIDField(error_messages={"invalid": "custom"})
         with pytest.raises(ValidationError) as exc_info:
             ulid_field.to_python("foobar")
         assert exc_info.value.message == "custom"
@@ -90,7 +88,7 @@ class TestULIDField:
     )
     def test_from_db_value(
         self,
-        ulid_field: ULIDModelField,
+        ulid_field: ULIDField,
         value: Any,
         expected: ULID,
     ) -> None:
@@ -105,7 +103,7 @@ class TestULIDField:
     )
     def test_get_prep_value(
         self,
-        ulid_field: ULIDModelField,
+        ulid_field: ULIDField,
         value: Any,
         expected: UUID | None,
     ) -> None:
@@ -128,7 +126,7 @@ class TestULIDField:
     def test_get_db_prep_value(
         self,
         mocker: MockerFixture,
-        ulid_field: ULIDModelField,
+        ulid_field: ULIDField,
         has_native_uuid_field: bool,
         ulid_val: ULID | None,
         uuid_val: UUID | None,
@@ -139,7 +137,7 @@ class TestULIDField:
         uuid_db_prep_value = UUIDField().get_db_prep_value(uuid_val, connection)
         assert ulid_db_prep_value == uuid_db_prep_value
 
-    def test_formfield(self, ulid_field: ULIDModelField) -> None:
+    def test_formfield(self, ulid_field: ULIDField) -> None:
         assert isinstance(ulid_field.formfield(), ULIDFormField)
 
 
@@ -167,6 +165,13 @@ class TestIntegration:
         item.refresh_from_db()
         assert item.etag == ULID_VALUE
         assert isinstance(item.etag, ULID)
+
+    def test_foreign_key(self, item: Item) -> None:
+        note = Note.objects.create(item=item, external_id=ULID_VALUE)
+
+        note.refresh_from_db()
+        assert note.item_id == item.pk
+        assert isinstance(note.item_id, ULID)
 
     @pytest.mark.parametrize("value", INVALID_VALUES)
     def test_set_invalid(self, item: Item, value: Any) -> None:
