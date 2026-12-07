@@ -47,6 +47,7 @@ class TestULIDField:
             pytest.param("", None, id="empty"),
             pytest.param(ULID_VALUE, ULID_VALUE, id="ulid"),
             pytest.param(ULID_STR, ULID_VALUE, id="str"),
+            pytest.param(ULID_STR.lower(), ULID_VALUE, id="lowercase"),
             pytest.param(ULID_HEX, ULID_VALUE, id="hex"),
             pytest.param(str(ULID_UUID), ULID_VALUE, id="uuid_str"),
         ],

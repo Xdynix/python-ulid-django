@@ -12,7 +12,7 @@ INVALID_VALUES = {
     "wrong_length": ("foobar", "exactly 26 characters long"),
     "overflow": ("8" + "0" * 25, "too large and will overflow"),
     "excluded_letter": ("0" + "I" * 25, "can only consist of letters"),
-    "lowercase": (ULID_STR.lower(), "can only consist of letters"),
+    "excluded_lowercase_letter": ("0" + "i" * 25, "can only consist of letters"),
 }
 
 
@@ -21,8 +21,15 @@ class TestULIDConverter:
     def ulid_converter(self) -> ULIDConverter:
         return ULIDConverter()
 
-    def test_to_python(self, ulid_converter: ULIDConverter) -> None:
-        assert ulid_converter.to_python(ULID_STR) == ULID_VALUE
+    @pytest.mark.parametrize(
+        "value",
+        [
+            pytest.param(ULID_STR, id="str"),
+            pytest.param(ULID_STR.lower(), id="lowercase"),
+        ],
+    )
+    def test_to_python(self, ulid_converter: ULIDConverter, value: str) -> None:
+        assert ulid_converter.to_python(value) == ULID_VALUE
 
     @pytest.mark.parametrize(
         ("value", "message"),
@@ -43,8 +50,15 @@ class TestULIDConverter:
 
 
 class TestIntegration:
-    def test_resolve(self, client: Client) -> None:
-        response = client.get(f"/example/dummy/{ULID_STR}/")
+    @pytest.mark.parametrize(
+        "value",
+        [
+            pytest.param(ULID_STR, id="str"),
+            pytest.param(ULID_STR.lower(), id="lowercase"),
+        ],
+    )
+    def test_resolve(self, client: Client, value: str) -> None:
+        response = client.get(f"/example/dummy/{value}/")
         assert response.status_code == HTTPStatus.OK
         assert response.content == b"OK"
 
