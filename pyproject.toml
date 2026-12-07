@@ -41,7 +41,7 @@ Issues = "https://github.com/Xdynix/python-ulid-django/issues"
 
 [build-system]
 # Floor is also the required-version floor under [tool.uv]; raise both together.
-requires = ["uv_build>=0.13.6,<0.14"]
+requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
 
 [dependency-groups]
@@ -61,24 +61,18 @@ test = [
     "pytest-django>=4.13.0",
     "pytest-mock>=3.15.1",
     "pytest-randomly>=4.1.0",
-    "pytest>=9.1.1,<10",
+    "pytest>=9.2.0,<10",
 ]
 
 [tool.uv]
 # Floor matches the uv_build floor under [build-system]; raise both together.
-required-version = ">=0.13.6"
+required-version = ">=0.13.13"
 default-groups = "all"
 preview-features = ["audit-command"]
 
 [tool.uv.build-backend]
 # The distribution name normalizes to `python_ulid_django`, not the module name.
 module-name = "ulid_django"
-
-# TODO: Drop once PyYAML ships cp315 wheels (yaml/pyyaml#981). On Windows without
-# MSVC its sdist fails instead of falling back to pure Python (setup.py misses
-# setuptools' PlatformError); skipping the extension needs no compiler.
-[tool.uv.extra-build-variables]
-pyyaml = { PYYAML_FORCE_LIBYAML = "0" }
 
 [tool.ruff]
 cache-dir = ".cache/ruff"
@@ -160,8 +154,7 @@ addopts = [
     "--cov-report", "html",
     "--cov-fail-under", "100",
 ]
-# Quoted because pytest declares this option as a string.
-max_warnings = "0"
+max_warnings = 0
 filterwarnings = [
     # Python hides ResourceWarning by default; show it so unclosed files fail the run.
     "default::ResourceWarning",
