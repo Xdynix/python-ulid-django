@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, cast, override
+from typing import TYPE_CHECKING, Any, ClassVar, override
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
@@ -53,6 +53,22 @@ else:
     class _ULIDFieldBase(models.UUIDField):
         def __class_getitem__(cls, _item: Any) -> type:
             return cls
+
+
+def _to_ulid(value: object) -> ULID:
+    match value:
+        case ULID():
+            return value
+        case UUID():
+            return ULID.from_uuid(value)
+        case str():
+            # Only strings go through parse: it reads small numbers and datetimes
+            # as timestamps and fills in fresh randomness.
+            return ULID.parse(value)
+        case int() if not isinstance(value, bool):
+            return ULID.from_int(value)
+        case _:
+            raise TypeError(f"Cannot convert {type(value).__name__} to ULID")
 
 
 # Subscripting the base is what binds the parameters to Field.__get__: via
@@ -120,21 +136,20 @@ class ULIDField(_ULIDFieldBase[_ST, _GT]):
         ) -> None: ...
         def __init__(self, *args: Any, **kwargs: Any) -> None: ...
 
+    default_error_messages: ClassVar[dict[str, Any]] = {
+        "invalid": _("%(value)r is not a valid ULID."),
+    }
     description = _("Universally unique lexicographically sortable identifier")
 
     @override
     def to_python(self, value: Any) -> ULID | None:
-        if value is None or isinstance(value, ULID):
-            return value
+        if value is None:
+            return None
         try:
-            if isinstance(value, str) and len(value) == 26:
-                return ULID.from_str(value)
-            else:
-                value = super().to_python(value)
-                return ULID.from_uuid(value)
-        except (ValueError, ValidationError) as err:
+            return _to_ulid(value)
+        except (TypeError, ValueError) as err:
             raise ValidationError(
-                _("%(value)r is not a valid ULID."),
+                self.error_messages["invalid"],
                 code="invalid",
                 params={"value": value},
             ) from err
@@ -149,11 +164,8 @@ class ULIDField(_ULIDFieldBase[_ST, _GT]):
 
     @override
     def get_prep_value(self, value: Any) -> UUID | None:
-        value = super().get_prep_value(value)
-        value = self.to_python(value)
-        if value is None:
-            return value
-        return cast(UUID, value.to_uuid())
+        ulid = self.to_python(super().get_prep_value(value))
+        return None if ulid is None else ulid.to_uuid()
 
     @override
     def get_db_prep_value(

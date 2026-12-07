@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -20,6 +21,12 @@ INVALID_VALUES = [
     "Z" * 32,
     "0" * 30,
     "?" * 26,
+    pytest.param("{" + str(ULID_UUID) + "}", id="braces"),
+    pytest.param("urn:uuid:" + str(ULID_UUID), id="urn"),
+    pytest.param(True, id="bool"),
+    pytest.param(ULID_VALUE.bytes, id="bytes"),
+    pytest.param(bytearray(ULID_VALUE.bytes), id="bytearray"),
+    pytest.param(datetime(2026, 1, 1, tzinfo=UTC), id="datetime"),
     pytest.param([], id="empty_list"),
     pytest.param((), id="empty_tuple"),
 ]
@@ -66,6 +73,12 @@ class TestULIDField:
             ulid_field.to_python(value)
         assert exc_info.value.code == "invalid"
         assert "ULID" in exc_info.value.message
+
+    def test_to_python_custom_error_message(self) -> None:
+        ulid_field: ULIDModelField = ULIDField(error_messages={"invalid": "custom"})
+        with pytest.raises(ValidationError) as exc_info:
+            ulid_field.to_python("foobar")
+        assert exc_info.value.message == "custom"
 
     @pytest.mark.parametrize(
         ("value", "expected"),
