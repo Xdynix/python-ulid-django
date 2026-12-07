@@ -68,6 +68,12 @@ class ULIDField(_ULIDFieldBase[_ST, _GT]):
     - https://github.com/mdomke/python-ulid
     """
 
+    # django-stubs before 6.1.3 types `pk` and foreign key attributes from these
+    # two; later versions declare neither, hence unused-ignore.
+    _pyi_private_set_type: (  # type: ignore[assignment, unused-ignore]
+        ULID | UUID | str | int
+    )
+    _pyi_private_get_type: ULID  # type: ignore[assignment, unused-ignore]
     _pyi_lookup_exact_type: ULID | UUID | str | int  # type: ignore[assignment]
 
     if TYPE_CHECKING:
