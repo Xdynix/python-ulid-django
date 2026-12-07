@@ -24,6 +24,10 @@ ruff:
 lint:
     uv run pre-commit run --all-files
 
+# type-check against a specific django-stubs release
+lint-stubs version:
+    uv run --frozen --with 'django-stubs[compatible-mypy]=={{ version }}' --with 'django-stubs-ext=={{ version }}' mypy .
+
 # audit locked dependencies for known vulnerabilities
 audit:
     uv audit --frozen
